@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>跑酷背书</title>
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <canvas id="cv"></canvas>
+  <div id="vig" class="vig"></div>
+
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div id="hearts" class="hearts"></div>
+      <div class="hud-mid"><span id="dist">0</span><small>米</small></div>
+      <div class="coins"><i class="coin"></i><span id="coins">0</span></div>
+    </div>
+    <button id="pauseBtn" class="pause-btn" type="button" aria-label="暂停"><i></i><i></i></button>
+    <button id="qMusic" class="quick-btn q1" type="button" aria-label="背景音乐"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 18.5a2.5 2.5 0 1 1-2-2.45V5l11-2v12.5a2.5 2.5 0 1 1-2-2.45V7.1L9 8.4z" fill="#fff"/></svg></button>
+    <button id="finishBtn" class="finish-btn" type="button">完成<br>跑酷</button>
+    <button id="qTts" class="quick-btn q2" type="button" aria-label="答案朗读"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    <div class="boost-tag">加速中</div>
+    <div class="prog-wrap"><div class="prog-bar"><i id="progBar"></i></div><span id="prog" class="prog-txt"></span></div>
+    <div id="perkBadges" class="perk-badges"></div>
+    <div id="fps" class="fps"></div>
+    <div id="zoneTag" class="zone-tag"></div>
+    <div id="mileTag" class="mile-tag"></div>
+    <button id="guessBtn" class="guess-btn" type="button"></button>
+  </div>
+
+  <!-- 题目：门靠近时出现在屏幕下方，左中右对应三条跑道 -->
+  <div id="quiz" class="quiz hidden">
+    <div id="qMod" class="q-mod"></div>
+    <div id="qTag" class="q-tag"></div>
+    <div id="qPrompt" class="q-prompt"></div>
+    <div class="q-dist"><i id="qDist"></i></div>
+    <div class="q-opts">
+      <div class="q-opt" id="qo0"></div>
+      <div class="q-opt" id="qo1"></div>
+      <div class="q-opt" id="qo2"></div>
+    </div>
+  </div>
+
+  <div id="pop" class="pop"><div id="popBig" class="pop-big"></div><div id="popSmall" class="pop-small"></div></div>
+  <div id="flash" class="flash"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- 首页：书架 -->
+  <div id="home" class="screen">
+    <div class="title">跑酷背书</div>
+    <div class="sub">跑起来，钻对门，顺手背完期末考点</div>
+    <div id="homeStats" class="home-stats"></div>
+    <div class="shelf-wrap">
+      <div class="shelf-label">我的书架</div>
+      <div id="shelf" class="shelf"></div>
+      <div class="shelf-board"></div>
+      <div class="shelf-note">点书本，可以挑想复习的章节（<b>能多选</b>），再选重要程度和模式</div>
+    </div>
+    <div id="pickCard" class="pick-card"></div>
+    <button id="startBtn" class="btn-main" type="button" disabled>场景加载中…</button>
+    <div class="home-row">
+      <button id="dexBtn" class="btn-mini" type="button">考点胜率</button>
+      <button id="rankBtn" class="btn-mini" type="button">排行榜</button>
+      <button id="footBtn" class="btn-mini" type="button">学习足迹</button>
+      <button id="setBtn" class="btn-mini" type="button">设置</button>
+    </div>
+    <div class="howto">点左 / 右半屏换道 · 上滑跳 · 下滑滚<br />按住屏幕不放 = 加速 · 斜坡能冲上车顶<br />门快到时会慢下来，选项就在屏幕下方</div>
+    <div class="proto">题库依据大学公共必修课统编教材（2023 年版）整理<br />3D 素材：Quaternius（CC0）· 引擎 three.js（MIT）· 朗读 Kokoro（Apache-2.0）</div>
+  </div>
+
+  <!-- 翻开一本书：目录（章节）+ 重要程度 + 模式 -->
+  <div id="book" class="screen dim has-back hidden">
+    <button id="bookBack" class="top-back light" type="button">‹ 回书架</button>
+    <div id="bookHead" class="book-head"></div>
+    <div class="sec-h">① 选章节 <small>可多选，点一下勾上、再点取消</small></div>
+    <div id="tocList" class="toc"></div>
+    <div class="sec-h">② 重要程度</div>
+    <div id="lvList" class="cards3"></div>
+    <div class="sec-h">③ 模式</div>
+    <div id="modeList" class="cards2"></div>
+    <div class="sec-h">④ 出题顺序</div>
+    <div id="orderList" class="cards3"></div>
+    <button id="bookGo" class="btn-main" type="button">就练这些，开跑</button>
+    <button id="bookReset" class="btn-link" type="button">清空这个范围的「已掌握」记录</button>
+  </div>
+
+  <!-- 晒战绩 -->
+  <div id="shareSheet" class="share-sheet hidden">
+    <div class="ss-card">
+      <div class="ss-tabs"><button type="button" data-tpl="score" class="on">战绩卡</button><button type="button" data-tpl="quiz">考考你</button></div>
+      <img id="shareImg" class="ss-img" alt="分享图" />
+      <div id="shareTip" class="ss-tip"></div>
+      <div class="ss-acts">
+        <button type="button" data-act="note" class="ss-main">发笔记</button>
+        <button type="button" data-act="friend">发给好友</button>
+        <button type="button" data-act="comment">评论区晒</button>
+        <button type="button" data-act="save">存相册</button>
+      </div>
+      <button id="shareClose" class="ss-close" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 学习足迹（首页入口） -->
+  <div id="footScr" class="screen dim has-back hidden">
+    <button class="top-back" data-back="footClose" type="button">‹ 返回</button>
+    <div class="over-title">学习足迹</div>
+    <div id="footScrBody" class="over-sec"></div>
+    <button id="footClose" class="btn-ghost" type="button">返回</button>
+  </div>
+
+  <!-- 排行榜 -->
+  <div id="rank" class="screen dim has-back hidden">
+    <button class="top-back" data-back="rankClose" type="button">‹ 返回</button>
+    <div class="over-title">排行榜</div>
+    <div id="rankTabs" class="seg"></div>
+    <div id="rankPeriods" class="seg small"></div>
+    <div id="rankMine" class="rank-mine"></div>
+    <div id="rankList" class="rank-list"></div>
+    <button id="rankClose" class="btn-ghost" type="button">返回</button>
+  </div>
+
+  <!-- 暂停 -->
+  <div id="pause" class="screen dim hidden">
+    <div class="over-title">已暂停</div>
+    <div id="pauseSum" class="over-sub"></div>
+    <button id="resumeBtn" class="btn-main" type="button">继续跑</button>
+    <button id="endBtn" class="btn-ghost" type="button">结束本局，看胜率</button>
+    <button id="pauseSetBtn" class="btn-ghost" type="button">设置</button>
+    <button id="quitBtn" class="btn-ghost" type="button">回首页</button>
+  </div>
+
+  <!-- 设置 -->
+  <!-- 第一次打开：问要不要开声音（默认都关） -->
+  <div id="sndAsk" class="screen dim hidden">
+    <div class="over-title">要开声音吗？</div>
+    <div class="snd-note">开了朗读，答完题会把题目和答案读一遍，边跑边听记得更牢<br />现在都是关的，需要就点开；以后在设置里也能改</div>
+    <div class="set-list">
+      <div id="sndTtsRow" class="set-row"><span>答完朗读题目和答案</span><button id="sndTts" class="tog off" type="button">关</button></div>
+      <div class="set-row"><span>背景音乐和音效</span><button id="sndSnd" class="tog off" type="button">关</button></div>
+    </div>
+    <button id="sndGo" class="btn-main" type="button">好了</button>
+  </div>
+
+  <div id="settings" class="screen dim has-back hidden">
+    <button class="top-back" data-back="setClose" type="button">‹ 返回</button>
+    <div class="over-title">设置</div>
+    <div class="set-list">
+      <div class="set-row"><span>背景音乐</span><button id="setMusic" class="tog" type="button">开</button></div>
+      <div class="set-row"><span>音乐音量</span><input id="setMusicVol" class="range" type="range" min="0" max="100" /></div>
+      <div class="set-row"><span>音效音量</span><input id="setSfxVol" class="range" type="range" min="0" max="100" /></div>
+      <div id="ttsRow" class="set-row"><span>答完朗读题目和答案</span><button id="setTts" class="tog" type="button">开</button></div>
+      <div id="ttsVolRow" class="set-row"><span>朗读音量</span><input id="setTtsVol" class="range" type="range" min="0" max="100" /></div>
+      <div class="set-row"><span>新手指引</span><button id="setTut" class="tog" type="button">重看</button></div>
+      <div id="cloudRow" class="set-row hidden"><span>云端存档（换手机可恢复）</span><span id="cloudStat" class="set-stat"></span></div>
+      <div id="ttsNote" class="set-note hidden">这台手机不支持系统朗读，已自动关闭朗读。</div>
+    </div>
+    <button id="setClose" class="btn-main" type="button">好了</button>
+  </div>
+
+  <!-- 新手指引（第一次开跑） -->
+  <div id="tut" class="tut hidden">
+    <button id="tutSkip" class="tut-skip" type="button">跳过引导</button>
+    <div id="tutCard" class="tut-card hidden">
+      <div id="tutStep" class="tut-step"></div>
+      <div id="tutText" class="tut-text"></div>
+      <div id="tutGes" class="tut-ges"><i></i></div>
+      <button id="tutBtn" class="tut-btn" type="button"></button>
+    </div>
+  </div>
+
+  <!-- 肉鸽：三选一增益 -->
+  <div id="perk" class="screen dim hidden">
+    <div class="perk-title">选一个增益</div>
+    <div id="perkList" class="perk-list"></div>
+  </div>
+
+  <!-- 结算 -->
+  <div id="over" class="screen dim hidden">
+    <div id="overTitle" class="over-title">本局结束</div>
+    <div id="overCheer" class="over-cheer"></div>
+    <div id="overSum" class="over-sum"></div>
+    <button id="shareOpen" class="share-open" type="button">晒战绩 · 考考朋友</button>
+    <div class="over-nav">
+      <button type="button" data-jump="secDone" class="on">完成情况</button>
+      <button type="button" data-jump="secRank">排行榜</button>
+      <button type="button" data-jump="secFoot">学习足迹</button>
+    </div>
+    <div id="secDone" class="over-sec">
+      <div class="sec-title">本局完成情况</div>
+      <div id="overHint" class="over-sub">这局遇到的考点（胜率从低到高）</div>
+      <div id="overList" class="unit-list"></div>
+    </div>
+    <div id="secRank" class="over-sec">
+      <div class="sec-title">排行榜</div>
+      <div id="oRankTabs" class="seg"></div>
+      <div id="oRankPeriods" class="seg small"></div>
+      <div id="oRankMine" class="rank-mine"></div>
+      <div id="oRankList" class="rank-list"></div>
+    </div>
+    <div id="secFoot" class="over-sec">
+      <div class="sec-title">学习足迹</div>
+      <div id="footBody"></div>
+    </div>
+    <div class="over-foot">
+      <button id="againBtn" class="btn-main" type="button">再跑一局</button>
+      <button id="homeBtn" class="btn-ghost" type="button">回首页</button>
+    </div>
+  </div>
+
+  <!-- 考点胜率图鉴 -->
+  <div id="dex" class="screen dim has-back hidden">
+    <button class="top-back" data-back="dexClose" type="button">‹ 返回</button>
+    <div class="over-title">考点胜率</div>
+    <div class="over-sub">每个考点单独统计；胜率低的会更常出现在门上</div>
+    <div id="dexSort" class="seg small"><button type="button" data-sort="book">课本顺序</button><button type="button" data-sort="low">正确率低→高</button><button type="button" data-sort="high">正确率高→低</button></div>
+    <div id="dexList" class="unit-list"></div>
+    <button id="dexClose" class="btn-ghost" type="button">返回</button>
+  </div>
+
+  <script src="./assets/js/platform.js"></script>
+  <script src="./assets/js/audio.js"></script>
+  <script src="./assets/js/content.js"></script>
+  <script src="./assets/js/content-sifa.js"></script>
+  <script src="./assets/js/content-lib.js"></script>
+  <script src="./assets/js/content-gangyao.js"></script>
+  <script src="./assets/js/content-maogai.js"></script>
+  <script src="./assets/js/content-order.js"></script>
+  <script src="./assets/voice/dur.js"></script>
+  <!-- 3D 引擎、模型、朗读音频较大：由 game.js 在首页出来之后按顺序在后台加载 -->
+  <script src="./assets/js/game.js"></script>
+</body>
+</html>
